@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fingerprint Clocking System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1c2330;--mu:#667085;--pr:#1d4ed8;--onpr:#fff;--ok:#15803d;--bad:#b91c1c;--bd:#dde1e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mu:#98a2b3;--pr:#6b9bff;--onpr:#fff;--ok:#4ade80;--bad:#f87171;--bd:#2c3442}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px "Times New Roman",Times,serif}button,input,select,textarea{font-family:inherit}body.caps,body.caps input,body.caps select,body.caps button,body.caps textarea,body.caps label,body.caps a{text-transform:uppercase}input[type=color]{height:44px;padding:3px}
+main{padding:14px;max-width:720px;width:100%;min-width:0;margin:auto}h1{font-size:20px;margin:6px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+button,a.b,label.b{display:block;background:var(--pr);color:var(--onpr);border:0;border-radius:10px;padding:12px 14px;font-size:16px;width:100%;margin-top:8px;text-align:center;text-decoration:none;cursor:pointer}
+button.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}button.o{background:var(--bad)}button.g,a.g,button.o{color:#fff}button.g,a.g{background:var(--ok)}button:disabled{opacity:.5}
+input,select{width:100%;padding:11px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);margin-top:6px}
+.mu{color:var(--mu);font-size:13px}.msg{padding:10px;border-radius:10px;margin-top:10px;font-size:15px;display:none}
+.msg.ok{display:block;background:#15803d22;color:var(--ok)}.msg.bad{display:block;background:#b91c1c22;color:var(--bad)}
+.tabs{display:flex;gap:8px}.tabs button{margin:0}.scroll{overflow-x:auto}#map{height:260px;border-radius:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 5px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.in{color:var(--ok);font-weight:600}.out{color:var(--bad);font-weight:600}#clock{font-size:30px;font-weight:700;text-align:center}
+.top{background:var(--pr);color:var(--onpr);padding:12px}.top header,.shell{max-width:1100px;margin-left:auto;margin-right:auto}.top .mu,.top #smotto{color:inherit;opacity:.9}.top h1{margin:2px 0}.top .lg img{background:#fff;border-radius:8px;padding:3px}.top header.has{border-bottom:0;padding-bottom:0;margin-bottom:0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--bd)}nav button{width:auto;margin:0;padding:9px 14px;white-space:nowrap;background:transparent;color:var(--tx);font-size:15px}nav button.on{background:var(--pr);color:var(--onpr)}
+@media(min-width:900px){.shell{display:grid;grid-template-columns:220px 1fr;gap:16px;padding:14px}nav{flex-direction:column;border:1px solid var(--bd);border-radius:12px;align-self:start;padding:10px}nav button{text-align:left;width:100%}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.stat{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--pr);border-radius:10px;padding:12px;font-size:13px;color:var(--mu)}.stat b{display:block;font-size:26px;color:var(--tx)}
+header{display:flex;align-items:center;gap:8px}#ht{flex:1}header.has #ht{text-align:center}header.has{border-bottom:2px solid var(--pr);padding-bottom:8px;margin-bottom:8px}.lg{width:84px;flex:none;display:flex;justify-content:center}.lg:empty{display:none}header.has .lg:empty{display:block}.lg img{max-width:72px;max-height:72px;object-fit:contain}
+@media print{.tabs,#v1,#v2,#ccard{display:none!important}}
+.w{margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)}
+</style></head><body><div class="top"><header id="hd"><div class="lg" id="lg1"></div><div id="ht"><h1 id="sname">Fingerprint Clocking System</h1><div class="mu" id="saddr"></div><div id="smotto" style="font-style:italic"></div></div><div class="lg" id="lg2"></div></header></div>
+<div class="shell"><nav id="nav"><button data-v="v0" style="display:none">Dashboard</button><button data-v="v1">Clock in/out</button><button data-v="v3" style="display:none">Attendance</button><button data-v="v2">Admin</button><button data-v="lo" style="display:none">Log out</button></nav>
+<main>
+<section id="v0"><div class="card" id="ccard"><div id="clock"></div><div class="mu" style="text-align:center" id="dt"></div></div>
+<div class="stats"><div class="stat">Total employees<b id="s1">0</b></div><div class="stat">Fingerprints registered<b id="s2">0</b></div><div class="stat">Clocked in today<b id="s3">0</b></div><div class="stat">Clocked out today<b id="s4">0</b></div></div>
+<div class="card"><h2>Work station</h2><div class="mu" id="stn">Work station: not set</div><div class="mu" id="mode"></div></div>
+<div class="card"><h2>Recent activity</h2><div id="recent" class="mu">No activity yet.</div></div></section>
+<section id="v1" style="display:none">
+<div class="card"><h2>Employee clocking</h2>
+<div class="mu">Enter the phone number the admin registered for you.</div>
+<input id="ph" placeholder="Your phone number" inputmode="tel"><button id="go">Continue</button>
+<div id="wname" style="font-weight:600;margin-top:10px"></div>
+<button id="fpb" style="display:none">Register my fingerprint</button>
+<button class="g" id="cin" style="display:none">Clock IN</button><button class="o" id="cout" style="display:none">Clock OUT</button>
+<div class="mu" id="dist" style="margin-top:8px"></div><div class="msg" id="m1"></div></div>
+</section>
+<section id="v3" style="display:none"><div class="card"><h2>Attendance log</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Action</th><th>Day</th><th>Date</th><th>Time</th></tr></thead><tbody id="log"></tbody></table></div></div></section>
+<section id="v2" style="display:none">
+<div class="card" id="alog"><h2>Admin login</h2><div class="mu" id="alab"></div>
+<input id="apw" type="password" placeholder="Admin password"><button id="abtn">Login</button><div class="msg" id="m0"></div></div>
+<div id="abody" style="display:none">
+<div class="card"><h2>Theme colors</h2>
+<button class="s" id="tmc" style="margin-top:0">Use maroon &amp; cream yellow</button><button class="s" id="trs">Use original look (blue)</button>
+<div class="mu" style="margin-top:12px">Or choose your own colors:</div>
+<div class="mu">Main color (buttons, header line)</div><input type="color" id="c1">
+<div class="mu" style="margin-top:8px">Page background</div><input type="color" id="c2">
+<div class="mu" style="margin-top:8px">Text color</div><input type="color" id="c3">
+<label class="mu" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cp" style="width:auto;margin:0">Show everything in capital letters</label>
+<button id="tsv">Save my colors</button><div class="msg" id="m5"></div></div>
+<div class="card"><h2>Station details &amp; logos</h2>
+<input id="sn" placeholder="Station name"><input id="sa" placeholder="Station address"><input id="sm" placeholder="Motto">
+<div class="mu" style="margin-top:8px">Left logo (if you upload only one logo, it is shown on BOTH the left and the right)</div>
+<label class="b" for="lfL" style="background:transparent;color:var(--pr);border:1px solid var(--pr)">Upload left logo (PNG / JPG)</label><input id="lfL" type="file" accept="image/*" style="display:none"><div id="lpL" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div>
+<div class="mu" style="margin-top:8px">Right logo (appears on the RIGHT of the header)</div>
+<label class="b" for="lfR" style="background:transparent;color:var(--pr);border:1px solid var(--pr)">Upload right logo (PNG / JPG)</label><input id="lfR" type="file" accept="image/*" style="display:none"><div id="lpR" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div>
+<button id="ssv">Save station details</button><div class="msg" id="m4"></div></div>
+<div class="card"><h2>Work station location</h2>
+<input id="q" placeholder="Search place (type 3+ letters, e.g. school, town)" autocomplete="off">
+<div id="qr"></div><div id="map"></div>
+<a class="b s" id="gm" href="https://www.google.com/maps" target="_blank" style="background:transparent;color:var(--pr);border:1px solid var(--pr)">Open Google Maps</a>
+<input id="pz" placeholder="Paste Google Maps link or coordinates here" autocomplete="off">
+<button class="s" id="pzb">Use pasted Google Maps location</button>
+<div class="mu">In Google Maps: press and hold on the work station, then copy the link or the numbers shown (e.g. -2.19, 37.80) and paste them above.</div>
+<div class="mu" id="sel" style="margin-top:6px">Tap the map or drag the pin to adjust.</div>
+<button id="save">Save as work station</button><button class="s" id="gps">Use my current location</button>
+<button class="o" id="clr">Clear work station</button><div class="msg" id="m2"></div></div>
+<div class="card"><h2>Download attendance</h2><div class="mu">Choose the days. A day that has been downloaded once cannot be downloaded again.</div>
+<div class="mu" style="margin-top:8px">From day</div><input type="date" id="df"><div class="mu" style="margin-top:8px">To day</div><input type="date" id="dt2">
+<button id="dl">Download attendance (PDF)</button><div class="mu" id="dd" style="margin-top:8px"></div><div class="msg" id="m6"></div></div>
+<div class="card"><h2>Register employees</h2><div class="mu">Add the name and phone number only. Tell the employee to open this page and enter their number: then tap \u201cSend registration link by WhatsApp\u201d. When the employee taps the link, their phone asks for the fingerprint straight away (registration only; later clocking uses the fingerprint alone). Include the country code, e.g. +254.</div>
+<input id="wn" placeholder="Employee full name"><input id="wp" placeholder="Phone e.g. +254712345678" inputmode="tel">
+<button id="addw">Add employee</button><div id="wl"></div><div class="msg" id="m3"></div></div>
+</div></section>
+</main></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// PASTE YOUR FIREBASE WEB CONFIG HERE (Firebase console > Project settings > Your apps). Leave null to test on one phone only.
+const FIREBASE_CONFIG={apiKey:"AIzaSyAMaZk90ph9sK9qvDm-priNjx1RWEgwNzQ",authDomain:"teachers-register-9d007.firebaseapp.com",projectId:"teachers-register-9d007",storageBucket:"teachers-register-9d007.firebasestorage.app",messagingSenderId:"588946274732",appId:"1:588946274732:web:a026ab0df41eb7e506e209"};
+/* e.g. {apiKey:"...",authDomain:"oldoinyo-portal.firebaseapp.com",projectId:"oldoinyo-portal",appId:"..."} */
+
+const R=200,$=id=>document.getElementById(id);
+let dlDays=[],recs=[],credDev={},workers=[],creds={},station=null,adminDoc=null,isAdmin=false;
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=(id,t,ok)=>{const e=$(id);e.className='msg '+(ok?'ok':'bad');e.textContent=t};
+const sha=async s=>{if(window.crypto&&crypto.subtle)return b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'x'+h};
+const dg=s=>(s||'').replace(/\D/g,'').slice(-9);
+
+/* ---------- data layer ---------- */
+const DEV=localStorage.getItem('dev')||(()=>{const d=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(36)).join('');localStorage.setItem('dev',d);return d})();
+let DB;
+if(FIREBASE_CONFIG&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);const f=firebase.firestore();
+ DB={mode:'Online (Firebase): shared across all phones',
+  watch:(c,cb)=>f.collection(c).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
+  set:(c,id,d)=>f.collection(c).doc(id).set(d),del:(c,id)=>f.collection(c).doc(id).delete()}
+}else{const k=c=>'clk_'+c,rd=c=>JSON.parse(localStorage.getItem(k(c))||'{}'),subs=[];
+ DB={mode:'Test mode: data stays on this phone only. Add Firebase config to share between phones.',
+  watch:(c,cb)=>{const run=()=>cb(Object.entries(rd(c)).map(([id,d])=>({id,...d})));subs.push(run);run()},
+  set:async(c,id,d)=>{const o=rd(c);o[id]=d;localStorage.setItem(k(c),JSON.stringify(o));subs.forEach(s=>s())},
+  del:async(c,id)=>{const o=rd(c);delete o[id];localStorage.setItem(k(c),JSON.stringify(o));subs.forEach(s=>s())}}}
+$('mode').textContent=DB.mode;
+
+setInterval(()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString();$('dt').textContent=d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})},500);
+const pos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('GPS not available'));navigator.geolocation.getCurrentPosition(res,()=>navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:false,timeout:20000,maximumAge:60000}),{enableHighAccuracy:true,timeout:20000,maximumAge:10000})});
+const dist=(a,b,c,d)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
+
+/* ---------- tabs & admin login ---------- */
+function applyRole(){document.querySelectorAll('#nav button').forEach(b=>{if(['v0','v3','lo'].includes(b.dataset.v))b.style.display=isAdmin?'':'none'})}
+function show(v){if(v=='lo'){isAdmin=false;applyRole();v='v1'}
+ if(!isAdmin&&(v=='v0'||v=='v3'))v='v1';
+ if(isAdmin&&v=='v1'){isAdmin=false;applyRole()}
+ ['v0','v1','v2','v3'].forEach(x=>$(x).style.display=x==v?'':'none');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='v2')showAdmin();dash()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function dash(){const t0=new Date();t0.setHours(0,0,0,0);const last={};recs.filter(r=>r.ts>=t0.getTime()).sort((a,b)=>a.ts-b.ts).forEach(r=>last[r.wid]=r.type);
+ const v=Object.values(last);$('s1').textContent=workers.length;$('s2').textContent=workers.filter(w=>creds[w.id]).length;$('s3').textContent=v.filter(x=>x=='IN').length;$('s4').textContent=v.filter(x=>x=='OUT').length;
+ const rc=$('recent');rc.innerHTML='';if(!recs.length){rc.textContent='No activity yet.';return}recs.slice(0,5).forEach(r=>{const d=new Date(r.ts),e=document.createElement('div');e.style.cssText='padding:6px 0;border-bottom:1px solid var(--bd)';e.textContent=r.name+' \u00b7 '+r.type+' \u00b7 '+d.toLocaleDateString(undefined,{weekday:'long'})+' '+d.toLocaleTimeString();rc.appendChild(e)})}
+function showAdmin(){$('alab').textContent=adminDoc?'Enter the admin password.':'First time: create an admin password.';$('abtn').textContent=adminDoc?'Login':'Create password';
+ $('alog').style.display=isAdmin?'none':'';$('abody').style.display=isAdmin?'':'none';if(isAdmin)initMap()}
+$('abtn').onclick=async()=>{const p=$('apw').value;if(p.length<4){say('m0','Use at least 4 characters.',0);return}
+ try{say('m0','Please wait\u2026',1);const h=await sha(p);
+  if(!adminDoc){await DB.set('config','admin',{h});isAdmin=true}else if(adminDoc.h===h)isAdmin=true;else{say('m0','Wrong password.',0);return}
+ }catch(e){say('m0','Could not save the password: '+(e.message||e.code||e)+' (if it mentions permissions: Firebase > Firestore Database > Rules > allow read, write).',0);return}
+ $('apw').value='';$('m0').className='msg';applyRole();showAdmin()};
+
+/* ---------- map & automatic place search ---------- */
+let map,mk,circ,pick=null,qt;
+function setPick(lat,lng,label){pick={lat,lng};$('gm').href='https://www.google.com/maps?q='+lat+','+lng;$('gm').textContent='Open this spot in Google Maps to confirm';mk.setLatLng([lat,lng]);map.setView([lat,lng],17);$('sel').textContent=(label?label+' — ':'')+lat.toFixed(6)+', '+lng.toFixed(6)}
+function initMap(){if(map){setTimeout(()=>map.invalidateSize(),100);return}
+ map=L.map('map').setView(station?[station.lat,station.lng]:[-1.29,36.82],station?17:6);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+ mk=L.marker(station?[station.lat,station.lng]:[-1.29,36.82],{draggable:true}).addTo(map);
+ mk.on('dragend',()=>{const p=mk.getLatLng();setPick(p.lat,p.lng)});
+ const lc=L.control({position:'topright'});lc.onAdd=()=>{const b=L.DomUtil.create('button');b.textContent='📍 Locate me';b.style.cssText='width:auto;margin:0;padding:8px 10px;font-size:14px';L.DomEvent.disableClickPropagation(b);b.onclick=locate;return b};lc.addTo(map);
+ map.on('click',e=>setPick(e.latlng.lat,e.latlng.lng));drawCircle();setTimeout(()=>map.invalidateSize(),200);if(!station)locate()}
+function drawCircle(){if(!map)return;if(circ){map.removeLayer(circ);circ=null}if(station){circ=L.circle([station.lat,station.lng],{radius:R,color:'#15803d'}).addTo(map)}}
+async function srch(){const q=$('q').value.trim(),box=$('qr');if(q.length<3){box.innerHTML='';return}box.textContent='Searching…';box.className='mu';
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q));const j=await r.json();box.innerHTML='';
+  if(!j.length){box.textContent='No place found. Try adding the town or county, or tap the map.';return}
+  j.forEach(p=>{const b=document.createElement('button');b.className='s';b.textContent=p.display_name.slice(0,90);b.onclick=()=>{setPick(parseFloat(p.lat),parseFloat(p.lon),p.display_name.split(',')[0]);box.innerHTML=''};box.appendChild(b)})
+ }catch(e){box.textContent='Search failed. Check internet, or tap the map to choose the spot.'}}
+$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(srch,700)};
+async function locate(){const st=t=>{$('sel').textContent=t;$('sel').scrollIntoView({block:'nearest'})};st('Finding your location\u2026');
+ try{if(!navigator.geolocation||!window.isSecureContext)throw new Error('insecure');
+  const p=await pos();setPick(p.coords.latitude,p.coords.longitude,'My location');st('My location found: '+p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+'. Tap "Save as work station".')}
+ catch(e){let why=!window.isSecureContext?'This page is not opened over https (or from a file), so the phone blocks GPS.':e.code==1?'Location permission is blocked. Allow location for this site in browser settings.':'GPS could not get a position (try outdoors).';
+  try{const r=await fetch('https://ipwho.is/'),j=await r.json();if(j.success){setPick(j.latitude,j.longitude);map.setView([j.latitude,j.longitude],13);st(why+' Showing your APPROXIMATE area ('+(j.city||'')+'). Search the exact place or drag the pin before saving.');return}}catch(x){}
+  st(why+' Search the place name or tap the map instead.')}}
+$('gps').onclick=locate;
+$('pzb').onclick=()=>{const t=decodeURIComponent($('pz').value.trim()),re=[/@(-?\d+\.\d+),(-?\d+\.\d+)/,/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)[, +](-?\d+\.\d+)/,/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/];
+ for(const r of re){const m=t.match(r);if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=90&&Math.abs(lo)<=180){setPick(la,lo,'Google Maps location');say('m2','Location taken from Google Maps. Tap "Save as work station".',1);return}}}
+ say('m2','Could not read a location. Short links (maps.app.goo.gl) cannot be read: open the link, then copy the coordinates or the full address-bar link.',0);$('sel').textContent='Could not read that Google Maps link. Paste the coordinates instead.'};
+$('save').onclick=async()=>{if(!pick){say('m2','Search a place or tap the map first.',0);return}try{await DB.set('config','station',pick);say('m2','Work station saved.',1)}catch(e){say('m2','Could not save: '+e.message,0)}};
+$('clr').onclick=async()=>{if(!confirm('Clear the work station location?'))return;await DB.del('config','station');say('m2','Location cleared.',1)};
+
+/* ---------- employees ---------- */
+$('addw').onclick=async()=>{const n=$('wn').value.trim(),ph=$('wp').value.trim();if(!n||!/^\+\d{10,14}$/.test(ph.replace(/[\s-]/g,''))){say('m3','Enter the name and phone with country code, e.g. +254712345678.',0);return}
+ if(workers.some(x=>dg(x.phone)===dg(ph))){say('m3','That phone number is already registered.',0);return}
+ try{await DB.set('workers','w'+Date.now(),{name:n,phone:ph.replace(/[\s-]/g,''),token:newTok()});$('wn').value=$('wp').value='';say('m3',n+' added.',1)}catch(e){say('m3','Could not add: '+e.message,0)}};
+const newTok=()=>[...crypto.getRandomValues(new Uint8Array(14))].map(b=>(b%36).toString(36)).join('');
+const BASE=location.href.split('#')[0];
+function renderWorkers(){const wl=$('wl');wl.innerHTML='';
+ workers.forEach(w=>{const p=document.createElement('div');p.className='w';const t=document.createElement('div');t.textContent=w.name+' \u00b7 '+w.phone;p.appendChild(t);
+  const s=document.createElement('div');s.className='mu';s.textContent=creds[w.id]?'Fingerprint registered':'Not registered yet: send the WhatsApp link';p.appendChild(s);
+  if(!creds[w.id]&&w.token){const tx='Hello '+w.name+', tap this link to register your fingerprint for clocking in and out: '+BASE+'#enrol='+w.token,num=w.phone.replace(/\D/g,'');
+   const a=document.createElement('a');a.className='b g';a.target='_blank';a.href='https://wa.me/'+num+'?text='+encodeURIComponent(tx);a.textContent='Send registration link by WhatsApp';p.appendChild(a);
+   const cp=document.createElement('button');cp.className='s';cp.textContent='Copy link';cp.onclick=async()=>{try{await navigator.clipboard.writeText(tx);say('m3','Message copied.',1)}catch(e){say('m3','Link: '+BASE+'#enrol='+w.token,1)}};p.appendChild(cp)}
+  if(creds[w.id]){const rs=document.createElement('button');rs.className='s';rs.textContent='Reset fingerprint';rs.onclick=async()=>{if(confirm('Reset fingerprint for '+w.name+'? A new WhatsApp link will be needed.')){await DB.set('workers',w.id,{name:w.name,phone:w.phone,token:newTok()});await DB.del('creds',w.id)}};p.appendChild(rs)}
+  const r=document.createElement('button');r.className='o';r.textContent='Remove employee';r.onclick=async()=>{if(!confirm('Remove '+w.name+'?'))return;await DB.del('workers',w.id);try{await DB.del('creds',w.id)}catch(e){}};p.appendChild(r);wl.appendChild(p)})}
+
+/* ---------- render ---------- */
+let cur=null;
+function setCur(w){cur=w;$('wname').textContent=w?'Welcome, '+w.name:'';const ok=w&&creds[w.id];$('cin').style.display=$('cout').style.display=ok?'':'none'}
+function render(){$('stn').textContent=station?'Work station set ('+station.lat.toFixed(5)+', '+station.lng.toFixed(5)+') \u00b7 limit '+R+' m':'Work station: not set';
+ if(cur)setCur(workers.find(x=>x.id==cur.id)||null);
+ else{const sp=localStorage.getItem('wph'),w=sp&&workers.find(x=>dg(x.phone)===dg(sp));if(w&&creds[w.id]){$('ph').value=sp;setCur(w)}}
+ renderWorkers();drawCircle();autoEnrol();dash()}
+let done=0;const enrolTok=(location.hash.match(/enrol=(\w+)/)||[])[1];
+function autoEnrol(){if(!enrolTok||done||!workers.length)return;const w=workers.find(x=>x.token&&x.token===enrolTok);
+ if(!w){done=1;say('m1','This registration link is invalid or already used. Ask the admin for a new one.',0);return}
+ done=1;show('v1');$('ph').value=w.phone;setCur(w);say('m1','Welcome '+w.name+'. Touch your fingerprint sensor now\u2026',1);enrol(w)}
+
+/* ---------- fingerprint + clocking ---------- */
+async function claim(w){const oth=Object.keys(credDev).find(k=>credDev[k]===DEV&&k!==w.id);
+ if(oth){const ow=workers.find(x=>x.id==oth);say('m1','BLOCKED: this phone already belongs to '+(ow?ow.name:'another employee')+'. Two people cannot use the same phone. Each employee must use their own phone.',0);return false}
+ if(creds[w.id]&&!credDev[w.id]){try{await DB.set('creds',w.id,{cid:creds[w.id],dev:DEV});credDev[w.id]=DEV}catch(e){}}
+ return true}
+async function enrol(w){
+ const oth=Object.keys(credDev).find(k=>credDev[k]===DEV&&k!==w.id);if(oth){const ow=workers.find(x=>x.id==oth);say('m1','BLOCKED: this phone is already registered to '+(ow?ow.name:'another employee')+'. Each employee must register on their own phone.',0);return}
+ try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Clocking'},user:{id:new TextEncoder().encode(w.id),name:w.name,displayName:w.name},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+  const cid=b64(c.rawId);creds[w.id]=cid;await DB.set('creds',w.id,{cid,dev:DEV});$('fpb').style.display='none';await DB.set('workers',w.id,{name:w.name,phone:w.phone,token:''});localStorage.setItem('wph',w.phone);try{history.replaceState(null,'',location.pathname+location.search)}catch(x){}setCur(w);say('m1','Fingerprint registered. You can now Clock IN or OUT.',1)}
+ catch(e){say('m1','Fingerprint registration failed: '+(e.message||e.name)+'. Tap \u201cRegister my fingerprint\u201d to try again (page must be on https).',0);$('fpb').style.display=''}}
+$('go').onclick=async()=>{const n=dg($('ph').value),w=n.length>=9&&workers.find(x=>dg(x.phone)===n);
+ if(!w){setCur(null);say('m1','This phone number is not registered. Contact the admin.',0);return}
+ if(!await claim(w)){setCur(null);return}
+ localStorage.setItem('wph',$('ph').value);setCur(w);
+ if(creds[w.id]){say('m1','Welcome '+w.name+'. Choose Clock IN or Clock OUT.',1);return}
+ say('m1','You are not registered on this phone yet. Open the WhatsApp registration link the admin sent you.',0)};
+$('fpb').onclick=()=>cur&&enrol(cur);
+async function clock(type){const w=cur;if(!w||!creds[w.id])return;
+ if(credDev[w.id]&&credDev[w.id]!==DEV){say('m1','DECLINED: this phone is not the one registered for '+w.name+'.',0);return}
+ if(!await claim(w))return;
+ if(!station){say('m1','Work station not set by admin yet.',0);return}
+ try{say('m1','Checking your location…',1);const p=await pos(),d=dist(p.coords.latitude,p.coords.longitude,station.lat,station.lng);
+  $('dist').textContent='Distance from work station: '+Math.round(d)+' m';
+  if(d>R){say('m1','DECLINED: You are '+Math.round(d)+' m from the work station. Limit is '+R+' m.',0);return}
+  say('m1','Scan your fingerprint…',1);
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub(creds[w.id]),transports:['internal']}],userVerification:'required',timeout:60000}});
+  const ts=Date.now();await DB.set('records','r'+ts+w.id,{wid:w.id,name:w.name,type,ts,dist:Math.round(d)});
+  say('m1',w.name+' clocked '+type+' at '+new Date(ts).toLocaleTimeString()+' on '+new Date(ts).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'}),1)
+ }catch(e){say('m1','Declined: '+(e.code==1?'location permission denied. Allow location for this site.':(e.code==2||e.code==3)?'could not get your location in time. Turn ON Location (GPS), go outdoors or near a window, then try again.':e.name=='NotAllowedError'?'fingerprint not verified.':(e.message||'failed')),0)}}
+$('cin').onclick=()=>clock('IN');$('cout').onclick=()=>clock('OUT');
+
+/* ---------- station details, logos, downloads ---------- */
+let site={},dl={L:'',R:''},edit=0;
+function shrink(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};im.src=fr.result};fr.readAsDataURL(f)})}
+function drawLp(){['L','R'].forEach(k=>{const lp=$('lp'+k);lp.innerHTML='';if(dl[k]){const im=document.createElement('img'),b=document.createElement('button');im.src=dl[k];im.style.cssText='height:48px;margin-top:6px;background:#fff;border-radius:6px';b.className='o';b.textContent='Remove';b.style.cssText='padding:6px 10px;font-size:13px;width:auto';b.onclick=()=>{dl[k]='';edit=1;drawLp();saveSite('Logo removed.')};lp.appendChild(im);lp.appendChild(b)}})}
+function renderSite(){const nm=site.name||'Fingerprint Clocking System';$('sname').textContent=nm;document.title=nm;$('saddr').textContent=site.address||'';$('smotto').textContent=site.motto?'\u201c'+site.motto+'\u201d':'';
+ const LL=site.logoL||(site.logos||[])[0]||'',RR=site.logoR||(site.logos||[])[1]||'';$('hd').classList.toggle('has',!!(LL||RR));[['lg1',LL||RR],['lg2',RR||LL]].forEach(([id,u])=>{const e=$(id);e.innerHTML='';if(u){const i=document.createElement('img');i.src=u;e.appendChild(i)}});
+ if(!edit){$('sn').value=site.name||'';$('sa').value=site.address||'';$('sm').value=site.motto||'';dl={L:LL,R:RR};drawLp()}}
+['sn','sa','sm'].forEach(id=>$(id).oninput=()=>{edit=1});
+async function saveSite(msg){try{await DB.set('config','site',{name:$('sn').value.trim(),address:$('sa').value.trim(),motto:$('sm').value.trim(),logoL:dl.L,logoR:dl.R});edit=0;say('m4',msg,1)}catch(e){say('m4','Could not save: '+(e.message||e),0)}}
+['L','R'].forEach(k=>$('lf'+k).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;edit=1;say('m4','Processing logo\u2026',1);try{dl[k]=await shrink(f)}catch(x){say('m4','Could not read the image. Use a PNG or JPG.',0);return}drawLp();await saveSite((k=='L'?'Left':'Right')+' logo uploaded and saved.')});
+$('ssv').onclick=()=>saveSite('Station details saved.');
+const ymd=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},lab=k=>new Date(k+'T00:00:00').toLocaleDateString('en-GB');
+function showDl(){$('dd').textContent=dlDays.length?'Already downloaded: '+[...dlDays].sort().map(lab).join(', '):'No days downloaded yet.'}
+$('df').value=$('dt2').value=ymd(Date.now());
+$('dl').onclick=async()=>{const J=window.jspdf;if(!J){say('m6','PDF library did not load. Check internet and reload the page.',0);return}
+ const f=$('df').value,t=$('dt2').value;if(!f||!t||f>t){say('m6','Choose the From and To days (From must not be after To).',0);return}
+ const inR=recs.filter(r=>{const k=ymd(r.ts);return k>=f&&k<=t});if(!inR.length){say('m6','No attendance records between those days.',0);return}
+ const allDays=[...new Set(inR.map(r=>ymd(r.ts)))].sort(),days=allDays.filter(k=>!dlDays.includes(k)),skipped=allDays.length-days.length;
+ if(!days.length){say('m6','All the selected days were already downloaded and cannot be downloaded again.',0);return}
+ const sel=inR.filter(r=>days.includes(ymd(r.ts)));
+ say('m6','Preparing PDF\u2026',1);const doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,H=20,U=v=>String(v==null?'':v).toUpperCase(),pc=hx(theme.pr);let y=14;
+ const frame=()=>{doc.setDrawColor(pc[0],pc[1],pc[2]);doc.setLineWidth(1.4);doc.rect(5,5,W-10,287,'S');doc.setLineWidth(.4);doc.rect(8,8,W-16,281,'S')};
+ const L=[];const a0=site.logoL||(site.logos||[])[0]||'',a1=site.logoR||(site.logos||[])[1]||'';for(const u of [a0||a1,a1||a0]){if(!u){L.push(null);continue}const im=new Image();im.src=u;await new Promise(r=>{im.onload=r;im.onerror=r});L.push(im.height?[u,im.width*H/im.height]:null)}
+ if(L[0])doc.addImage(L[0][0],'PNG',14,y-2,L[0][1],H);if(L[1])doc.addImage(L[1][0],'PNG',W-14-L[1][1],y-2,L[1][1],H);
+ let ty=y+4;doc.setFont('times','bold').setFontSize(15);doc.text(U(site.name||'Fingerprint Clocking System'),W/2,ty,{align:'center'});ty+=6;
+ doc.setFont('times','normal').setFontSize(10);if(site.address){doc.text(U(site.address),W/2,ty,{align:'center'});ty+=5}
+ if(site.motto){doc.setFont('times','italic');doc.text(U('"'+site.motto+'"'),W/2,ty,{align:'center'});ty+=5;doc.setFont('times','normal')}
+ y=Math.max(y+H,ty)+2;doc.setDrawColor(...pc);doc.setLineWidth(.6);doc.line(14,y,W-14,y);y+=8;
+ doc.setFont('times','bold').setFontSize(12);doc.text('ATTENDANCE REPORT',W/2,y,{align:'center'});y+=5;
+ doc.setFont('times','normal').setFontSize(9);doc.text(U('Period: '+lab(days[0])+' to '+lab(days[days.length-1])+'   |   Generated: '+new Date().toLocaleString()),W/2,y,{align:'center'});y+=4;
+ const rows=[...sel].sort((a,b)=>a.ts-b.ts).map((r,i)=>{const d=new Date(r.ts),w=workers.find(x=>x.id==r.wid);return [i+1,r.name,w?w.phone:'',r.type,d.toLocaleDateString('en-GB',{weekday:'long'}),d.toLocaleDateString('en-GB'),d.toLocaleTimeString('en-GB')].map(U)});
+ doc.autoTable({startY:y,head:[['#','NAME','PHONE','ACTION','DAY','DATE','TIME']],body:rows,styles:{fontSize:9},headStyles:{fillColor:pc,textColor:255},margin:{top:14,bottom:14,left:14,right:14},});const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);frame()}
+ doc.save('attendance-'+days[0]+'-to-'+days[days.length-1]+'.pdf');
+ try{await DB.set('config','downloads',{days:[...new Set([...dlDays,...days])]})}catch(e){}
+ say('m6','PDF downloaded for '+days.length+' day(s).'+(skipped?' '+skipped+' day(s) skipped because they were already downloaded.':''),1)};
+
+/* ---------- theme ---------- */
+const ORIG={pr:'#1d4ed8',bg:'#f5f6f8',tx:'#1c2330'},MC={pr:'#800000',bg:'#fff3c4',tx:'#4a0a0a'},VARS=['--pr','--bg','--tx','--card','--bd','--mu','--onpr'];let theme={mode:'default',caps:false,...ORIG},tedit=0;
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,t)=>'#'+hx(a).map((v,i)=>Math.round(v*(1-t)+hx(b)[i]*t).toString(16).padStart(2,'0')).join('');
+function applyTheme(t){t=t||{};const r=document.documentElement.style;document.body.classList.toggle('caps',!!t.caps);
+ if(t.mode!=='custom'){VARS.forEach(v=>r.removeProperty(v));theme={mode:'default',caps:!!t.caps,...ORIG};return}
+ const c={...MC,...t},lum=hx(c.pr).reduce((a,v,i)=>a+v*[.299,.587,.114][i],0);
+ r.setProperty('--pr',c.pr);r.setProperty('--bg',c.bg);r.setProperty('--tx',c.tx);r.setProperty('--card',mix(c.bg,'#ffffff',.55));r.setProperty('--bd',mix(c.pr,c.bg,.6));r.setProperty('--mu',mix(c.tx,c.bg,.3));r.setProperty('--onpr',lum>150?'#1a1a1a':'#ffffff');
+ theme={mode:'custom',caps:!!t.caps,pr:c.pr,bg:c.bg,tx:c.tx}}
+function fillTheme(){$('c1').value=theme.pr;$('c2').value=theme.bg;$('c3').value=theme.tx;$('cp').checked=!!theme.caps}
+const thCur=()=>({mode:'custom',caps:$('cp').checked,pr:$('c1').value,bg:$('c2').value,tx:$('c3').value});
+['c1','c2','c3'].forEach(id=>$(id).oninput=()=>{tedit=1;applyTheme(thCur())});
+$('cp').onchange=()=>{tedit=1;applyTheme(theme.mode==='custom'?thCur():{mode:'default',caps:$('cp').checked})};
+async function saveTheme(t,msg){try{await DB.set('config','theme',t);tedit=0;say('m5',msg,1)}catch(e){say('m5','Could not save: '+(e.message||e),0)}}
+$('tsv').onclick=()=>saveTheme(thCur(),'Theme saved for everyone.');
+$('tmc').onclick=()=>{const t={mode:'custom',caps:$('cp').checked,...MC};applyTheme(t);fillTheme();saveTheme(t,'Maroon and cream yellow theme applied.')};
+$('trs').onclick=()=>{const t={mode:'default',caps:$('cp').checked};applyTheme(t);fillTheme();saveTheme(t,'Original look restored.')};
+fillTheme();
+
+/* ---------- live data ---------- */
+DB.watch('workers',a=>{workers=a.sort((x,y)=>x.name.localeCompare(y.name));render()});
+DB.watch('creds',a=>{creds={};credDev={};a.forEach(x=>{if(x.cid){creds[x.id]=x.cid;credDev[x.id]=x.dev}});render()});
+DB.watch('config',a=>{const dd=a.find(x=>x.id=='downloads');dlDays=dd&&dd.days?dd.days:[];showDl();const th=a.find(x=>x.id=='theme');if(!tedit){applyTheme(th);fillTheme()}site=a.find(x=>x.id=='site')||{};renderSite();station=a.find(x=>x.id=='station')||null;adminDoc=a.find(x=>x.id=='admin')||null;render();if($('v2').style.display!='none')showAdmin()});
+DB.watch('records',a=>{recs=a.sort((x,y)=>y.ts-x.ts);const tb=$('log');tb.innerHTML='';recs.slice(0,60).forEach(r=>{const tr=document.createElement('tr'),d=new Date(r.ts);
+ [r.name,r.type,d.toLocaleDateString(undefined,{weekday:'long'}),d.toLocaleDateString(),d.toLocaleTimeString()].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i==1)td.className=r.type=='IN'?'in':'out';tr.appendChild(td)});tb.appendChild(tr)});dash()});
+addEventListener('pagehide',()=>{isAdmin=false});
+applyRole();show('v1');
+</script></body></html>
